@@ -275,7 +275,14 @@ class Doc(unittest.TestCase):
             doc_path.read_text(encoding="utf-8").replace("**Guaranteed**: something", "**Guaranteed**: something else"),
             encoding="utf-8",
         )
-        self.assertIn("differs from the table rendered", joined(problems_of(root)))
+        before_check = doc_path.read_bytes()
+        diagnostic = joined(problems_of(root))
+        self.assertIn("differs from the table rendered", diagnostic)
+        row_text = "| 1 | surface | what the checker does | **Guaranteed**: something"
+        self.assertIn(f"-{row_text} else | §9.3 |", diagnostic.splitlines())
+        self.assertIn(f"+{row_text} | §9.3 |", diagnostic.splitlines())
+        self.assertNotIn("Prose about the claim.", diagnostic)
+        self.assertEqual(doc_path.read_bytes(), before_check)
 
     def test_markers_removed_from_the_doc(self):
         tmp, root = build()

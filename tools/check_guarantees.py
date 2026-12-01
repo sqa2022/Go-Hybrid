@@ -51,6 +51,7 @@ import argparse
 import json
 import re
 import sys
+from difflib import unified_diff
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -242,9 +243,15 @@ def check(root: Path, table_path: Path, doc_override: str | None = None) -> list
         if BEGIN in doc and END in doc:
             current = doc[doc.index(BEGIN) : doc.index(END) + len(END)] + "\n"
             if current != rendered:
+                diff = unified_diff(
+                    current.splitlines(), rendered.splitlines(),
+                    fromfile=f"{doc_rel} (generated block)", tofile=f"{table_path.name} (rendered)",
+                    n=0, lineterm="",
+                )
                 problems.append(
                     f"doc: the table in {doc_rel} differs from the table rendered from "
-                    f"{table_path.name} — run `python3 tools/check_guarantees.py --render`"
+                    f"{table_path.name} — run `python3 tools/check_guarantees.py --render`\n"
+                    + "\n".join(diff)
                 )
         else:
             problems.append(
